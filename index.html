@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DANA Pro - QRIS Scanner</title>
+<link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+<style>
+  :root {
+    --primary: #22d3ee;
+    --primary-dark: #0891b2;
+    --secondary: #f59e0b;
+    --success: #10b981;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --dark: #0f172a;
+    --light: #f8fafc;
+    --gray: #64748b;
+    --gray-light: #f1f5f9;
+    --gradient-primary: linear-gradient(135deg, #22d3ee 0%, #0891b2 100%);
+    --gradient-secondary: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    --gradient-success: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  }
+
+  * { box-sizing: border-box; }
+  
+  body {
+    margin: 0; 
+    font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+    background: var(--dark); 
+    color: #fff;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+  
+  .hidden { display: none !important; }
+
+  /* Animations */
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes slideInFromBottom {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+  }
+
+  @keyframes shimmer {
+    0% { background-position: -468px 0; }
+    100% { background-position: 468px 0; }
+  }
+
+  /* Scanner */
+  .scanner {
+    position: fixed; 
+    inset: 0; 
+    display: flex; 
+    flex-direction: column;
+    background: var(--dark);
+  }
+  
+  .scanner-bar {
+    display: flex; 
+    align-items: center; 
+    justify-content: space-between;
+    padding: 20px 20px 16px; 
+    background: linear-gradient(180deg, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.4) 100%);
+    backdrop-filter: blur(10px);
+    position: relative;
+    z-index: 10;
+  }
+  
+  .scanner-title { 
+    font-weight: 700; 
+    font-size: 20px; 
+    background: var(--gradient-primary);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  
+  .scanner-controls {
+    display: flex;
+    gap: 12px;
+  }
+  
+  .btn-icon {
+    background: rgba(255,255,255,0.15); 
+    border: 0; 
+    width: 48px; 
+    height: 48px;
+    border-radius: 16px; 
+    display: flex; 
+    align-items: center; 
+    justify-content: center;
+    cursor: pointer; 
+    transition: all 0.3s ease;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: #fff;
+    font-size: 20px;
+  }
+  
+  .btn-icon:hover { 
+    background: rgba(255,255,255,0.25); 
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+  }
+  
+  .btn-icon:active { transform: scale(0.95) translateY(-2px); }
+  
+  .btn-icon.active {
+    background: var(--gradient-primary);
+    color: #fff;
+  }
+  
+  .preview { 
+    flex: 1; 
+    position: relative; 
+    display: grid; 
+    place-items: center; 
+    overflow: hidden; 
+  }
+  
+  video { 
+    width: 100%; 
+    height: 100%; 
+    object-fit: cover; 
+  }
+  
+  .scan-frame {
+    position: absolute; 
+    width: 280px; 
+    height: 280px;
+    border: 3px solid var(--primary); 
+    border-radius: 24px;
+    box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.3), 0 0 0 2000px rgba(0,0,0,0.6);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  
+  .scan-line {
+    position: absolute; 
+    left: 8px; 
+    right: 8px; 
+    height: 4px;
+    background: var(--gradient-primary); 
+    border-radius: 2px;
+    animation: scanMove 2.5s ease-in-out infinite;
+    box-shadow: 0 0 20px var(--primary);
+  }
+  
+  @keyframes scanMove {
+    0%, 100% { top: 15%; opacity: 1; }
+    50% { top: 85%; opacity: 0.8; }
+  }
+
+  .scan-instructions {
+    position: absolute;
+    bottom: 120px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,0.8);
+    padding: 16px 24px;
+    border-radius: 16px;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.1);
+    text-align: center;
+    animation: fadeInUp 0.6s ease;
+  }
+
+  /* Payment UI */
+  .payment-screen {
+    position: fixed; 
+    inset: 0; 
+    background: var(--light); 
+    color: var(--dark); 
+    display: flex; 
+    flex-direction: column;
+    animation: slideInFromBottom 0.4s ease;
+  }
+  
+  .payment-header {
+    background: var(--gradient-primary); 
+    color: #fff; 
+    padding: 24px 20px 20px;
+    border-radius: 0 0 24px 24px;
+    box-shadow: var(--shadow-xl);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .payment-header::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, transparent 50%);
+    pointer-events: none;
+  }
+  
+  .payment-header h2 { 
+    margin: 0; 
+    font-size: 22px; 
+    font-weight: 700; 
+    position: relative;
+    z-index: 1;
+  }
+  
+  .payment-header p { 
+    margin: 6px 0 0; 
+    font-size: 15px; 
+    opacity: 0.9; 
+    position: relative;
+    z-index: 1;
+  }
+
+  .payment-body {
+    flex: 1; 
+    padding: 24px 20px; 
+    display: flex; 
+    flex-direction: column; 
+    gap: 20px;
+    overflow-y: auto;
+  }
+  
+  .merchant-box {
+    background: #fff; 
+    border-radius: 20px; 
+    padding: 24px; 
+    box-shadow: var(--shadow-lg);
+    border: 1px solid rgba(0,0,0,0.05);
+    animation: fadeInUp 0.6s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .merchant-box::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: var(--gradient-primary);
+  }
+  
+  .merchant-icon {
+    width: 56px;
+    height: 56px;
+    background: var(--gradient-secondary);
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    color: #fff;
+    margin-bottom: 16px;
+  }
+  
+  .merchant-name { 
+    font-size: 18px; 
+    font-weight: 700; 
+    color: var(--dark);
+    margin-bottom: 4px;
+  }
+  
+  .merchant-location {
+    font-size: 14px;
+    color: var(--gray);
+    margin-bottom: 16px;
+  }
+  
+  .merchant-price { 
+    font-size: 28px; 
+    color: var(--secondary); 
+    font-weight: 800; 
+    margin-top: 8px; 
+  }
+  
+  .custom-input {
+    margin-top: 16px; 
+    padding: 16px 20px; 
+    font-size: 18px; 
+    width: 100%;
+    border: 2px solid var(--primary); 
+    border-radius: 16px;
+    outline: none; 
+    transition: all 0.3s ease;
+    background: #fff;
+    font-weight: 600;
+  }
+  
+  .custom-input:focus { 
+    border-color: var(--primary-dark); 
+    box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.1);
+    transform: translateY(-2px);
+  }
+
+  .balance-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    padding: 20px;
+    border-radius: 20px;
+    color: #fff;
+    box-shadow: var(--shadow-lg);
+    animation: fadeInUp 0.6s ease 0.2s both;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .balance-card::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -50%;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .balance-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .balance-label {
+    font-size: 14px;
+    opacity: 0.9;
+    font-weight: 500;
+  }
+
+  .balance-amount {
+    font-size: 24px;
+    font-weight: 800;
+    margin-bottom: 16px;
+  }
+
+  .btn-topup {
+    background: rgba(255,255,255,0.2);
+    color: #fff;
+    border: 0;
+    padding: 12px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.2);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-topup:hover {
+    background: rgba(255,255,255,0.3);
+    transform: translateY(-2px);
+  }
+
+  .btn-topup:active { 
+    transform: scale(0.95); 
+  }
+  
+  .btn-pay {
+    background: var(--gradient-success);
+    color: #fff; 
+    border: 0;
+    padding: 18px 24px; 
+    border-radius: 16px; 
+    font-size: 18px; 
+    font-weight: 700;
+    cursor: pointer; 
+    transition: all 0.3s ease;
+    box-shadow: var(--shadow-lg);
+    animation: fadeInUp 0.6s ease 0.4s both;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-pay::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+    transition: left 0.6s ease;
+  }
+
+  .btn-pay:hover::before {
+    left: 100%;
+  }
+  
+  .btn-pay:hover { 
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-xl);
+  }
+  
+  .btn-pay:active { 
+    transform: scale(0.98) translateY(-3px); 
+  }
+  
+  .btn-pay:disabled { 
+    background: #94a3b8; 
+    cursor: not-allowed; 
+    transform: none;
+    box-shadow: var(--shadow);
+  }
+
+  /* Transaction History */
+  .history-card {
+    background: #fff;
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: var(--shadow-lg);
+    border: 1px solid rgba(0,0,0,0.05);
+    animation: fadeInUp 0.6s ease 0.3s both;
+  }
+
+  .history-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+
+  .history-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--dark);
+  }
+
+  .history-item {
+    display: flex;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  .history-item:last-child {
+    border-bottom: none;
+  }
+
+  .history-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--gradient-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    margin-right: 12px;
+    font-size: 16px;
+  }
+
+  .history-details {
+    flex: 1;
+  }
+
+  .history-merchant {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--dark);
+  }
+
+  .history-time {
+    font-size: 12px;
+    color: var(--gray);
+  }
+
+  .history-amount {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--danger);
+  }
+
+  /* Loading */
+  .loading-screen {
+    position: fixed; 
+    inset: 0; 
+    display: flex; 
+    align-items: center; 
+    justify-content: center;
+    background: var(--light); 
+    color: var(--dark); 
+    flex-direction: column; 
+    gap: 32px;
+  }
+  
+  .loader-container {
+    position: relative;
+  }
+
+  .loader {
+    width: 80px;
+    height: 80px;
+    border: 6px solid #e5e7eb;
+    border-top: 6px solid var(--primary);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+
+  .loader-pulse {
+    position: absolute;
+    top: -10px;
+    left: -10px;
+    right: -10px;
+    bottom: -10px;
+    border: 2px solid var(--primary);
+    border-radius: 50%;
+    animation: pulse 2s ease-in-out infinite;
+    opacity: 0.3;
+  }
+  
+  @keyframes spin { 
+    100% { transform: rotate(360deg); } 
+  }
+
+  .loading-text {
+    font-size: 18px;
+    font-weight: 600;
+    text-align: center;
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+
+  /* Success */
+  .success-screen {
+    position: fixed; 
+    inset: 0; 
+    display: flex; 
+    flex-direction: column; 
+    align-items: center; 
+    justify-content: center;
+    background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%); 
+    color: var(--dark); 
+    text-align: center; 
+    padding: 40px 20px;
+    animation: fadeInUp 0.6s ease;
+  }
+  
+  .success-icon {
+    font-size: 80px; 
+    margin-bottom: 24px; 
+    animation: successBounce 0.8s ease;
+    filter: drop-shadow(0 10px 20px rgba(16, 185, 129, 0.3));
+  }
+  
+  @keyframes successBounce {
+    0% { transform: scale(0.3) rotate(-180deg); opacity: 0; }
+    50% { transform: scale(1.1) rotate(0deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0deg); }
+  }
+
+  .success-title {
+    font-size: 28px;
+    font-weight: 800;
+    margin-bottom: 12px;
+    color: var(--success);
+  }
+
+  .success-subtitle {
+    font-size: 16px;
+    color: var(--gray);
+    margin-bottom: 32px;
+    line-height: 1.5;
+  }
+  
+  .btn-back {
+    margin-top: 20px; 
+    padding: 16px 32px; 
+    border: 0; 
+    border-radius: 16px;
+    background: var(--gradient-primary); 
+    color: #fff; 
+    font-size: 16px; 
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: var(--shadow-lg);
+  }
+
+  .btn-back:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-xl);
+  }
+
+  .btn-back:active {
+    transform: scale(0.98) translateY(-3px);
+  }
+
+  /* Toast Notifications */
+  .toast {
+    position: fixed;
+    top: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #fff;
+    color: var(--dark);
+    padding: 16px 24px;
+    border-radius: 16px;
+    box-shadow: var(--shadow-xl);
+    border: 1px solid rgba(0,0,0,0.1);
+    z-index: 1000;
+    animation: toastSlideIn 0.4s ease;
+    max-width: 90%;
+    backdrop-filter: blur(10px);
+  }
+
+  .toast.success {
+    background: var(--success);
+    color: #fff;
+  }
+
+  .toast.error {
+    background: var(--danger);
+    color: #fff;
+  }
+
+  @keyframes toastSlideIn {
+    from { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+    to { opacity: 1; transform: translateX(-50%) translateY(0); }
+  }
+
+  /* Enhanced Modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    backdrop-filter: blur(8px);
+    animation: fadeInUp 0.3s ease;
+  }
+
+  .modal-content {
+    background: #fff;
+    color: var(--dark);
+    padding: 32px 24px;
+    border-radius: 24px;
+    width: 90%;
+    max-width: 400px;
+    text-align: center;
+    box-shadow: var(--shadow-xl);
+    animation: modalSlideIn 0.4s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .modal-content::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: var(--gradient-primary);
+  }
+
+  @keyframes modalSlideIn {
+    from { opacity: 0; transform: scale(0.9) translateY(20px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .modal-title {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    color: var(--dark);
+  }
+
+  .modal-input {
+    width: 100%;
+    padding: 16px 20px;
+    border: 2px solid #e5e7eb;
+    border-radius: 16px;
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 24px;
+    outline: none;
+    transition: all 0.3s ease;
+    text-align: center;
+  }
+
+  .modal-input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.1);
+  }
+
+  .modal-buttons {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+  }
+
+  .modal-btn {
+    padding: 14px 24px;
+    border: 0;
+    border-radius: 14px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    min-width: 100px;
+  }
+
+  .modal-btn.secondary {
+    background: #f1f5f9;
+    color: var(--gray);
+  }
+
+  .modal-btn.secondary:hover {
+    background: #e2e8f0;
+  }
+
+  .modal-btn.primary {
+    background: var(--gradient-primary);
+    color: #fff;
+    box-shadow: var(--shadow);
+  }
+
+  .modal-btn.primary:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+  }
+
+  /* Responsive Design */
+  @media (max-width: 480px) {
+    .scan-frame {
+      width: 240px;
+      height: 240px;
+    }
+    
+    .payment-body {
+      padding: 20px 16px;
+    }
+    
+    .merchant-box {
+      padding: 20px;
+    }
+    
+    .balance-card {
+      padding: 16px;
+    }
+  }
+</style>
+</head>
+<body>
+  
+  <!-- Scanner -->
+  <div id="scannerScreen" class="scanner">
+    <div class="scanner-bar">
+      <div class="scanner-title">DANA Pro Scanner</div>
+      <div class="scanner-controls">
+        <button id="uploadBtn" class="btn-icon" title="Upload Image">
+          <i class="ri-image-line"></i>
+        </button>
+        <button id="switchBtn" class="btn-icon" title="Switch Camera">
+          <i class="ri-camera-switch-line"></i>
+        </button>
+        <button id="flashBtn" class="btn-icon" title="Toggle Flash">
+          <i class="ri-flashlight-line"></i>
+        </button>
+      </div>
+    </div>
+    <div class="preview">
+      <video id="video" playsinline muted></video>
+      <div class="scan-frame">
+        <div class="scan-line"></div>
+      </div>
+      <div class="scan-instructions">
+        <i class="ri-qr-code-line" style="font-size: 24px; margin-bottom: 8px; display: block;"></i>
+        Arahkan kamera ke kode QRIS
+      </div>
+    </div>
+  </div>
+
+  <!-- Payment -->
+  <div id="paymentScreen" class="payment-screen hidden">
+    <div class="payment-header">
+      <h2>Konfirmasi Pembayaran</h2>
+      <p id="merchantInfo">Merchant | JAKARTA</p>
+    </div>
+    <div class="payment-body">
+      <div class="merchant-box">
+        <div class="merchant-icon">
+          <i class="ri-store-2-line"></i>
+        </div>
+        <div class="merchant-name" id="merchantName">Merchant</div>
+        <div class="merchant-location">📍 Jakarta, Indonesia</div>
+        <div class="merchant-price" id="merchantPrice">Rp0</div>
+        <input type="number" id="customAmount" class="custom-input hidden" placeholder="Masukkan nominal" />
+      </div>
+
+      <div class="balance-card">
+        <div class="balance-header">
+          <div class="balance-label">
+            <i class="ri-wallet-3-line"></i> Saldo DANA
+          </div>
+          <button id="topupBtn" class="btn-topup">
+            <i class="ri-add-circle-line"></i>
+            Isi Saldo
+          </button>
+        </div>
+        <div class="balance-amount" id="balanceAmount">Rp0</div>
+      </div>
+
+      <div class="history-card" id="historyCard">
+        <div class="history-header">
+          <div class="history-title">
+            <i class="ri-time-line"></i> Transaksi Terakhir
+          </div>
+        </div>
+        <div id="historyList">
+          <div style="text-align: center; color: var(--gray); font-size: 14px; padding: 20px;">
+            Belum ada transaksi
+          </div>
+        </div>
+      </div>
+
+      <button id="payBtn" class="btn-pay">
+        <i class="ri-secure-payment-line" style="margin-right: 8px;"></i>
+        BAYAR SEKARANG
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div id="loadingScreen" class="loading-screen hidden">
+    <div class="loader-container">
+      <div class="loader"></div>
+      <div class="loader-pulse"></div>
+    </div>
+    <div class="loading-text">
+      <i class="ri-secure-payment-line" style="margin-right: 8px;"></i>
+      Memproses pembayaran...
+    </div>
+  </div>
+
+  <!-- Success -->
+  <div id="successScreen" class="success-screen hidden">
+    <div class="success-icon">
+      <i class="ri-checkbox-circle-fill"></i>
+    </div>
+    <div class="success-title">Pembayaran Berhasil!</div>
+    <div class="success-subtitle" id="paidInfo">Transaksi telah berhasil diproses</div>
+    <button id="backBtn" class="btn-back">
+      <i class="ri-arrow-left-line" style="margin-right: 8px;"></i>
+      Kembali ke Scanner
+    </button>
+  </div>
+
+  <!-- Enhanced Top Up Modal -->
+  <div id="topupModal" class="modal-overlay hidden">
+    <div class="modal-content">
+      <div class="modal-title">
+        <i class="ri-add-circle-line" style="margin-right: 8px; color: var(--primary);"></i>
+        Isi Saldo DANA
+      </div>
+      <input id="topupAmount" type="number" class="modal-input" placeholder="Masukkan nominal" />
+      <div class="modal-buttons">
+        <button id="cancelTopup" class="modal-btn secondary">Batal</button>
+        <button id="confirmTopup" class="modal-btn primary">Isi Saldo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer"></div>
+  
+<script src="https://cdn.jsdelivr.net/npm/jsqr/dist/jsQR.js"></script>
+<script> 
+  const video = document.getElementById('video');
+  const scannerScreen = document.getElementById('scannerScreen');
+  const paymentScreen = document.getElementById('paymentScreen');
+  const loadingScreen = document.getElementById('loadingScreen');
+  const successScreen = document.getElementById('successScreen');
+  const merchantName = document.getElementById('merchantName');
+  const merchantPrice = document.getElementById('merchantPrice');
+  const merchantInfo = document.getElementById('merchantInfo');
+  const customAmount = document.getElementById('customAmount');
+  const payBtn = document.getElementById('payBtn');
+  const backBtn = document.getElementById('backBtn');
+  const uploadBtn = document.getElementById('uploadBtn');
+  const switchBtn = document.getElementById('switchBtn');
+  const flashBtn = document.getElementById('flashBtn');
+  const balanceAmount = document.getElementById('balanceAmount');
+  const paidInfo = document.getElementById('paidInfo');
+  const historyList = document.getElementById('historyList');
+  const historyCard = document.getElementById('historyCard');
+
+  // Topup
+  const topupBtn = document.getElementById("topupBtn");
+  const topupModal = document.getElementById("topupModal");
+  const topupAmount = document.getElementById("topupAmount");
+  const confirmTopup = document.getElementById("confirmTopup");
+  const cancelTopup = document.getElementById("cancelTopup");
+
+  let currentStream = null;
+  let useBackCamera = true;
+  let scanInterval;
+  let track;
+  let torchOn = false;
+  let lastData = "";
+  let saldo = 50000;
+  let transactions = [];
+
+  // Toast Notification System
+  function showToast(message, type = 'info') {
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.textContent = message;
+    
+    const container = document.getElementById('toastContainer');
+    container.appendChild(toast);
+    
+    setTimeout(() => {
+      toast.style.animation = 'toastSlideIn 0.4s ease reverse';
+      setTimeout(() => container.removeChild(toast), 400);
+    }, 3000);
+  }
+
+  function updateBalanceDisplay() {
+    balanceAmount.textContent = "Rp" + new Intl.NumberFormat("id-ID").format(saldo);
+  }
+
+  function addTransaction(merchant, amount) {
+    const transaction = {
+      id: Date.now(),
+      merchant: merchant,
+      amount: amount,
+      timestamp: new Date(),
+      type: 'payment'
+    };
+    
+    transactions.unshift(transaction);
+    if (transactions.length > 5) transactions.pop(); // Keep only last 5
+    
+    updateTransactionHistory();
+  }
+
+  function updateTransactionHistory() {
+    if (transactions.length === 0) {
+      historyList.innerHTML = `
+        <div style="text-align: center; color: var(--gray); font-size: 14px; padding: 20px;">
+          <i class="ri-inbox-line" style="font-size: 32px; display: block; margin-bottom: 8px; opacity: 0.5;"></i>
+          Belum ada transaksi
+        </div>
+      `;
+      return;
+    }
+
+    historyList.innerHTML = transactions.map(tx => `
+      <div class="history-item">
+        <div class="history-icon">
+          <i class="ri-arrow-up-line"></i>
+        </div>
+        <div class="history-details">
+          <div class="history-merchant">${tx.merchant}</div>
+          <div class="history-time">${tx.timestamp.toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit'})}</div>
+        </div>
+        <div class="history-amount">-Rp${new Intl.NumberFormat("id-ID").format(tx.amount)}</div>
+      </div>
+    `).join('');
+  }
+
+  function parseQRIS(data) {
+    const result = {};
+    let i = 0;
+    while(i < data.length) {
+      const tag = data.substr(i,2);
+      const len = parseInt(data.substr(i+2,2));
+      const value = data.substr(i+4,len);
+      result[tag] = value;
+      i += 4+len;
+    }
+    return result;
+  }
+
+  async function startCamera() {
+    stopCamera();
+    try {
+      const constraints = {
+        video: { facingMode: useBackCamera ? "environment" : "user" }
+      };
+      currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+      video.srcObject = currentStream;
+      video.play();
+      track = currentStream.getVideoTracks()[0];
+      startScan();
+      showToast("Kamera berhasil diaktifkan", "success");
+    } catch(e) {
+      showToast("Tidak bisa mengakses kamera: " + e.message, "error");
+    }
+  }
+
+  function stopCamera() {
+    if(currentStream) {
+      currentStream.getTracks().forEach(t => t.stop());
+      currentStream = null;
+    }
+    clearInterval(scanInterval);
+  }
+
+  function startScan() {
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    scanInterval = setInterval(() => {
+      if(video.readyState === video.HAVE_ENOUGH_DATA) {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const code = jsQR(imgData.data, canvas.width, canvas.height);
+        if(code && code.data !== lastData) {
+          lastData = code.data;
+          // Vibration feedback (if supported)
+          if(navigator.vibrate) navigator.vibrate(100);
+          openPaymentUI(code.data);
+        }
+      }
+    }, 500);
+  }
+
+  function openPaymentUI(data) {
+    stopCamera();
+    scannerScreen.classList.add("hidden");
+    paymentScreen.classList.remove("hidden");
+
+    const parsed = parseQRIS(data);
+    const name = parsed["59"] || "Merchant Tidak Dikenal";
+    const amount = parsed["54"]; 
+
+    merchantName.textContent = name;
+    merchantInfo.textContent = name + " | JAKARTA";
+
+    if(amount) {
+      merchantPrice.textContent = "Rp" + new Intl.NumberFormat("id-ID").format(parseInt(amount));
+      merchantPrice.dataset.value = parseInt(amount);
+      customAmount.classList.add("hidden");
+    } else {
+      merchantPrice.textContent = "Nominal bebas (isi manual)";
+      merchantPrice.dataset.value = 0;
+      customAmount.classList.remove("hidden");
+    }
+
+    updateBalanceDisplay();
+    updateTransactionHistory();
+    checkSaldo();
+    showToast("QRIS berhasil dipindai", "success");
+  }
+
+  function checkSaldo() {
+    let total = parseInt(merchantPrice.dataset.value || 0);
+    if(!customAmount.classList.contains("hidden") && customAmount.value) {
+      total = parseInt(customAmount.value);
+    }
+    
+    if(total > 0) {
+      if(total > saldo) {
+        payBtn.disabled = true;
+        payBtn.innerHTML = '<i class="ri-error-warning-line" style="margin-right: 8px;"></i>Saldo Tidak Cukup';
+        payBtn.style.background = '#ef4444';
+      } else {
+        payBtn.disabled = false;
+        payBtn.innerHTML = '<i class="ri-secure-payment-line" style="margin-right: 8px;"></i>BAYAR SEKARANG';
+        payBtn.style.background = '';
+      }
+    } else {
+      payBtn.disabled = true;
+      payBtn.innerHTML = '<i class="ri-edit-line" style="margin-right: 8px;"></i>Masukkan Nominal';
+      payBtn.style.background = '#94a3b8';
+    }
+  }
+
+  // Event Listeners
+  customAmount.addEventListener('input', checkSaldo);
+
+  payBtn.addEventListener('click', () => {
+    let finalAmount = merchantPrice.dataset.value || 0;
+    if(!customAmount.classList.contains("hidden") && customAmount.value) {
+      finalAmount = parseInt(customAmount.value);
+    }
+    
+    if(finalAmount > saldo) {
+      showToast("Saldo tidak mencukupi", "error");
+      return;
+    }
+
+    if(finalAmount <= 0) {
+      showToast("Masukkan nominal yang valid", "error");
+      return;
+    }
+
+    saldo -= finalAmount;
+    updateBalanceDisplay();
+    addTransaction(merchantName.textContent, finalAmount);
+
+    paymentScreen.classList.add("hidden");
+    loadingScreen.classList.remove("hidden");
+    
+    setTimeout(() => {
+      loadingScreen.classList.add("hidden");
+      successScreen.classList.remove("hidden");
+      paidInfo.textContent = `Rp${new Intl.NumberFormat("id-ID").format(finalAmount)} sudah dibayarkan ke ${merchantName.textContent}`;
+      
+      // Vibration feedback
+      if(navigator.vibrate) navigator.vibrate([100, 50, 100]);
+    }, 2000);
+  });
+
+  backBtn.addEventListener('click', () => {
+    successScreen.classList.add("hidden");
+    scannerScreen.classList.remove("hidden");
+    startCamera();
+    lastData = "";
+  });
+
+  switchBtn.addEventListener('click', () => {
+    useBackCamera = !useBackCamera;
+    switchBtn.classList.toggle('active');
+    startCamera();
+    showToast(`Beralih ke kamera ${useBackCamera ? 'belakang' : 'depan'}`, "info");
+  });
+
+  flashBtn.addEventListener('click', () => {
+    if(track && track.getCapabilities().torch) {
+      torchOn = !torchOn;
+      track.applyConstraints({ advanced: [{torch: torchOn}] });
+      flashBtn.classList.toggle('active', torchOn);
+      showToast(`Flash ${torchOn ? 'diaktifkan' : 'dimatikan'}`, "info");
+    } else {
+      showToast("Flash tidak didukung di device ini", "error");
+    }
+  });
+
+  uploadBtn.addEventListener('click', () => {
+    const fileInput = document.createElement("input");
+    fileInput.type = "file";
+    fileInput.accept = "image/*";
+    fileInput.onchange = () => {
+      const file = fileInput.files[0];
+      if(!file) return;
+      
+      const img = new Image();
+      const reader = new FileReader();
+      reader.onload = () => {
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const ctx = canvas.getContext("2d");
+          canvas.width = img.width; 
+          canvas.height = img.height;
+          ctx.drawImage(img, 0, 0);
+          const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const code = jsQR(imgData.data, canvas.width, canvas.height);
+          if(code) {
+            openPaymentUI(code.data);
+          } else {
+            showToast("Tidak ada QR Code terdeteksi dalam gambar", "error");
+          }
+        }
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    };
+    fileInput.click();
+  });
+
+  // Top Up Events
+  topupBtn.addEventListener("click", () => {
+    topupModal.classList.remove("hidden");
+    topupAmount.focus();
+  });
+
+  cancelTopup.addEventListener("click", () => {
+    topupModal.classList.add("hidden");
+    topupAmount.value = "";
+  });
+
+  confirmTopup.addEventListener("click", () => {
+    const amt = parseInt(topupAmount.value);
+    if(isNaN(amt) || amt <= 0) {
+      showToast("Nominal tidak valid", "error");
+      return;
+    }
+    
+    if(amt > 10000000) { // 10 million limit
+      showToast("Maksimal top up Rp10.000.000", "error");
+      return;
+    }
+    
+    saldo += amt;
+    updateBalanceDisplay();
+    topupModal.classList.add("hidden");
+    topupAmount.value = "";
+    checkSaldo();
+    showToast(`Saldo berhasil ditambahkan Rp${new Intl.NumberFormat("id-ID").format(amt)}`, "success");
+    
+    // Add top up to transaction history
+    addTransaction("Top Up Saldo", -amt); // Negative to show as credit
+  });
+
+  // Close modal when clicking outside
+  topupModal.addEventListener('click', (e) => {
+    if(e.target === topupModal) {
+      cancelTopup.click();
+    }
+  });
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', (e) => {
+    if(e.key === 'Escape') {
+      if(!topupModal.classList.contains('hidden')) {
+        cancelTopup.click();
+      }
+    }
+  });
+
+  // Initialize
+  updateBalanceDisplay();
+  updateTransactionHistory();
+  startCamera();
+</script>
+</body>
+</html>
