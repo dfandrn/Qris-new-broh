@@ -308,7 +308,7 @@
     transform: translateY(-2px);
   }
 
-  .balance-card {
+  .payment-info {
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     padding: 20px;
     border-radius: 20px;
@@ -317,9 +317,10 @@
     animation: fadeInUp 0.6s ease 0.2s both;
     position: relative;
     overflow: hidden;
+    text-align: center;
   }
 
-  .balance-card::before {
+  .payment-info::before {
     content: '';
     position: absolute;
     top: -50%;
@@ -330,49 +331,22 @@
     pointer-events: none;
   }
 
-  .balance-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+  .payment-info-icon {
+    font-size: 48px;
     margin-bottom: 12px;
+    display: block;
   }
 
-  .balance-label {
+  .payment-info-title {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .payment-info-desc {
     font-size: 14px;
     opacity: 0.9;
-    font-weight: 500;
-  }
-
-  .balance-amount {
-    font-size: 24px;
-    font-weight: 800;
-    margin-bottom: 16px;
-  }
-
-  .btn-topup {
-    background: rgba(255,255,255,0.2);
-    color: #fff;
-    border: 0;
-    padding: 12px 20px;
-    font-size: 14px;
-    font-weight: 600;
-    border-radius: 12px;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255,255,255,0.2);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .btn-topup:hover {
-    background: rgba(255,255,255,0.3);
-    transform: translateY(-2px);
-  }
-
-  .btn-topup:active { 
-    transform: scale(0.95); 
+    line-height: 1.5;
   }
   
   .btn-pay {
@@ -487,7 +461,7 @@
   .history-amount {
     font-size: 14px;
     font-weight: 700;
-    color: var(--danger);
+    color: var(--success);
   }
 
   /* Loading */
@@ -637,110 +611,6 @@
     to { opacity: 1; transform: translateX(-50%) translateY(0); }
   }
 
-  /* Enhanced Modal */
-  .modal-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.6);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1000;
-    backdrop-filter: blur(8px);
-    animation: fadeInUp 0.3s ease;
-  }
-
-  .modal-content {
-    background: #fff;
-    color: var(--dark);
-    padding: 32px 24px;
-    border-radius: 24px;
-    width: 90%;
-    max-width: 400px;
-    text-align: center;
-    box-shadow: var(--shadow-xl);
-    animation: modalSlideIn 0.4s ease;
-    position: relative;
-    overflow: hidden;
-  }
-
-  .modal-content::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 4px;
-    background: var(--gradient-primary);
-  }
-
-  @keyframes modalSlideIn {
-    from { opacity: 0; transform: scale(0.9) translateY(20px); }
-    to { opacity: 1; transform: scale(1) translateY(0); }
-  }
-
-  .modal-title {
-    font-size: 20px;
-    font-weight: 700;
-    margin-bottom: 16px;
-    color: var(--dark);
-  }
-
-  .modal-input {
-    width: 100%;
-    padding: 16px 20px;
-    border: 2px solid #e5e7eb;
-    border-radius: 16px;
-    font-size: 18px;
-    font-weight: 600;
-    margin-bottom: 24px;
-    outline: none;
-    transition: all 0.3s ease;
-    text-align: center;
-  }
-
-  .modal-input:focus {
-    border-color: var(--primary);
-    box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.1);
-  }
-
-  .modal-buttons {
-    display: flex;
-    gap: 12px;
-    justify-content: center;
-  }
-
-  .modal-btn {
-    padding: 14px 24px;
-    border: 0;
-    border-radius: 14px;
-    font-size: 16px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    min-width: 100px;
-  }
-
-  .modal-btn.secondary {
-    background: #f1f5f9;
-    color: var(--gray);
-  }
-
-  .modal-btn.secondary:hover {
-    background: #e2e8f0;
-  }
-
-  .modal-btn.primary {
-    background: var(--gradient-primary);
-    color: #fff;
-    box-shadow: var(--shadow);
-  }
-
-  .modal-btn.primary:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-lg);
-  }
-
   /* Responsive Design */
   @media (max-width: 480px) {
     .scan-frame {
@@ -756,7 +626,7 @@
       padding: 20px;
     }
     
-    .balance-card {
+    .payment-info {
       padding: 16px;
     }
   }
@@ -809,17 +679,10 @@
         <input type="number" id="customAmount" class="custom-input hidden" placeholder="Masukkan nominal" />
       </div>
 
-      <div class="balance-card">
-        <div class="balance-header">
-          <div class="balance-label">
-            <i class="ri-wallet-3-line"></i> Saldo DANA
-          </div>
-          <button id="topupBtn" class="btn-topup">
-            <i class="ri-add-circle-line"></i>
-            Isi Saldo
-          </button>
-        </div>
-        <div class="balance-amount" id="balanceAmount">Rp0</div>
+      <div class="payment-info">
+        <i class="ri-secure-payment-line payment-info-icon"></i>
+        <div class="payment-info-title">Pembayaran Tanpa Batas</div>
+        <div class="payment-info-desc">Nikmati kemudahan pembayaran QRIS tanpa perlu mengkhawatirkan saldo. Semua transaksi akan diproses secara otomatis.</div>
       </div>
 
       <div class="history-card" id="historyCard">
@@ -867,21 +730,6 @@
     </button>
   </div>
 
-  <!-- Enhanced Top Up Modal -->
-  <div id="topupModal" class="modal-overlay hidden">
-    <div class="modal-content">
-      <div class="modal-title">
-        <i class="ri-add-circle-line" style="margin-right: 8px; color: var(--primary);"></i>
-        Isi Saldo DANA
-      </div>
-      <input id="topupAmount" type="number" class="modal-input" placeholder="Masukkan nominal" />
-      <div class="modal-buttons">
-        <button id="cancelTopup" class="modal-btn secondary">Batal</button>
-        <button id="confirmTopup" class="modal-btn primary">Isi Saldo</button>
-      </div>
-    </div>
-  </div>
-
   <!-- Toast Container -->
   <div id="toastContainer"></div>
   
@@ -901,17 +749,9 @@
   const uploadBtn = document.getElementById('uploadBtn');
   const switchBtn = document.getElementById('switchBtn');
   const flashBtn = document.getElementById('flashBtn');
-  const balanceAmount = document.getElementById('balanceAmount');
   const paidInfo = document.getElementById('paidInfo');
   const historyList = document.getElementById('historyList');
   const historyCard = document.getElementById('historyCard');
-
-  // Topup
-  const topupBtn = document.getElementById("topupBtn");
-  const topupModal = document.getElementById("topupModal");
-  const topupAmount = document.getElementById("topupAmount");
-  const confirmTopup = document.getElementById("confirmTopup");
-  const cancelTopup = document.getElementById("cancelTopup");
 
   let currentStream = null;
   let useBackCamera = true;
@@ -919,7 +759,6 @@
   let track;
   let torchOn = false;
   let lastData = "";
-  let saldo = 50000;
   let transactions = [];
 
   // Toast Notification System
@@ -935,10 +774,6 @@
       toast.style.animation = 'toastSlideIn 0.4s ease reverse';
       setTimeout(() => container.removeChild(toast), 400);
     }, 3000);
-  }
-
-  function updateBalanceDisplay() {
-    balanceAmount.textContent = "Rp" + new Intl.NumberFormat("id-ID").format(saldo);
   }
 
   function addTransaction(merchant, amount) {
@@ -970,13 +805,13 @@
     historyList.innerHTML = transactions.map(tx => `
       <div class="history-item">
         <div class="history-icon">
-          <i class="ri-arrow-up-line"></i>
+          <i class="ri-checkbox-circle-line"></i>
         </div>
         <div class="history-details">
           <div class="history-merchant">${tx.merchant}</div>
           <div class="history-time">${tx.timestamp.toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit'})}</div>
         </div>
-        <div class="history-amount">-Rp${new Intl.NumberFormat("id-ID").format(tx.amount)}</div>
+        <div class="history-amount">Rp${new Intl.NumberFormat("id-ID").format(tx.amount)}</div>
       </div>
     `).join('');
   }
@@ -1061,28 +896,21 @@
       customAmount.classList.remove("hidden");
     }
 
-    updateBalanceDisplay();
     updateTransactionHistory();
-    checkSaldo();
+    validatePayment();
     showToast("QRIS berhasil dipindai", "success");
   }
 
-  function checkSaldo() {
+  function validatePayment() {
     let total = parseInt(merchantPrice.dataset.value || 0);
     if(!customAmount.classList.contains("hidden") && customAmount.value) {
       total = parseInt(customAmount.value);
     }
     
     if(total > 0) {
-      if(total > saldo) {
-        payBtn.disabled = true;
-        payBtn.innerHTML = '<i class="ri-error-warning-line" style="margin-right: 8px;"></i>Saldo Tidak Cukup';
-        payBtn.style.background = '#ef4444';
-      } else {
-        payBtn.disabled = false;
-        payBtn.innerHTML = '<i class="ri-secure-payment-line" style="margin-right: 8px;"></i>BAYAR SEKARANG';
-        payBtn.style.background = '';
-      }
+      payBtn.disabled = false;
+      payBtn.innerHTML = '<i class="ri-secure-payment-line" style="margin-right: 8px;"></i>BAYAR SEKARANG';
+      payBtn.style.background = '';
     } else {
       payBtn.disabled = true;
       payBtn.innerHTML = '<i class="ri-edit-line" style="margin-right: 8px;"></i>Masukkan Nominal';
@@ -1091,17 +919,12 @@
   }
 
   // Event Listeners
-  customAmount.addEventListener('input', checkSaldo);
+  customAmount.addEventListener('input', validatePayment);
 
   payBtn.addEventListener('click', () => {
-    let finalAmount = merchantPrice.dataset.value || 0;
+    let finalAmount = parseInt(merchantPrice.dataset.value || 0);
     if(!customAmount.classList.contains("hidden") && customAmount.value) {
       finalAmount = parseInt(customAmount.value);
-    }
-    
-    if(finalAmount > saldo) {
-      showToast("Saldo tidak mencukupi", "error");
-      return;
     }
 
     if(finalAmount <= 0) {
@@ -1109,8 +932,6 @@
       return;
     }
 
-    saldo -= finalAmount;
-    updateBalanceDisplay();
     addTransaction(merchantName.textContent, finalAmount);
 
     paymentScreen.classList.add("hidden");
@@ -1183,58 +1004,14 @@
     fileInput.click();
   });
 
-  // Top Up Events
-  topupBtn.addEventListener("click", () => {
-    topupModal.classList.remove("hidden");
-    topupAmount.focus();
-  });
-
-  cancelTopup.addEventListener("click", () => {
-    topupModal.classList.add("hidden");
-    topupAmount.value = "";
-  });
-
-  confirmTopup.addEventListener("click", () => {
-    const amt = parseInt(topupAmount.value);
-    if(isNaN(amt) || amt <= 0) {
-      showToast("Nominal tidak valid", "error");
-      return;
-    }
-    
-    if(amt > 10000000) { // 10 million limit
-      showToast("Maksimal top up Rp10.000.000", "error");
-      return;
-    }
-    
-    saldo += amt;
-    updateBalanceDisplay();
-    topupModal.classList.add("hidden");
-    topupAmount.value = "";
-    checkSaldo();
-    showToast(`Saldo berhasil ditambahkan Rp${new Intl.NumberFormat("id-ID").format(amt)}`, "success");
-    
-    // Add top up to transaction history
-    addTransaction("Top Up Saldo", -amt); // Negative to show as credit
-  });
-
-  // Close modal when clicking outside
-  topupModal.addEventListener('click', (e) => {
-    if(e.target === topupModal) {
-      cancelTopup.click();
-    }
-  });
-
   // Keyboard shortcuts
   document.addEventListener('keydown', (e) => {
     if(e.key === 'Escape') {
-      if(!topupModal.classList.contains('hidden')) {
-        cancelTopup.click();
-      }
+      // Handle escape key if needed
     }
   });
 
   // Initialize
-  updateBalanceDisplay();
   updateTransactionHistory();
   startCamera();
 </script>
